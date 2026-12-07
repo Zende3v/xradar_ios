@@ -4,6 +4,12 @@ name: IPA non signée
 
 on:
   workflow_dispatch:
+    inputs:
+      local_backend_host:
+        description: "Build local temporaire : IPv4 privée:port du serveur EONA sur le PC, ex. 192.168.1.20:PORT. Vide = backend normal."
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: ios-ipa
@@ -15,6 +21,31 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Backend local temporaire
+        if: inputs.local_backend_host != ''
+        env:
+          LOCAL_BACKEND_HOST: ${{ inputs.local_backend_host }}
+        run: |
+          set -euo pipefail
+          re='^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2}):([1-9][0-9]{0,4})$'
+          if [[ ! $LOCAL_BACKEND_HOST =~ $re ]]; then
+            echo "::error::local_backend_host refusé : format IPv4:port attendu, sans espace ni URL."
+            exit 1
+          fi
+          a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]} c=${BASH_REMATCH[3]} d=${BASH_REMATCH[4]} port=${BASH_REMATCH[5]}
+          if (( a > 255 || b > 255 || c > 255 || d > 255 || port > 65535 )) \
+            || ! (( a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) )); then
+            echo "::error::local_backend_host refusé : IPv4 privée RFC 1918 et port 1-65535 seulement."
+            exit 1
+          fi
+          ip="$a.$b.$c.$d"
+          plist=EONA/Resources/Info.plist
+          plutil -replace XRBackendURL -string "http://$ip:$port/" "$plist"
+          plutil -insert NSLocalNetworkUsageDescription -string "EONA se connecte au serveur EONA de ton ordinateur sur le réseau local." "$plist"
+          plutil -insert NSAppTransportSecurity -json "{\"NSExceptionDomains\":{\"$ip\":{\"NSExceptionAllowsInsecureHTTPLoads\":true}}}" "$plist"
+          plutil -extract NSAppTransportSecurity xml1 -o - "$plist"
+          echo "::warning::Build local temporaire : XRBackendURL=http://$ip:$port/"
 
       - name: Xcode 26 le plus récent
         run: |
