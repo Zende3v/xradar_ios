@@ -17,6 +17,10 @@ struct DriveDock: View {
     let hasPlus: Bool
     let parked: Bool
     let onParking: @MainActor () -> Void
+    let copyStatus: PositionCopier.Status
+    /// Nombre de vraies copies : retour haptique à chaque hausse.
+    let copyCount: Int
+    let onCopyPosition: @MainActor () -> Void
     /// Tap on the limit sign: propose a new limit (nil = not tappable).
     var onLimitClick: (() -> Void)?
     /// True as soon as the dock is pulled open, so the HUD can clear the way.
@@ -69,7 +73,14 @@ struct DriveDock: View {
             // Always built, only hidden at rest: creating it as the drag starts made the dock stall.
             // A drawer the height of the open dock, uncovered as the dock grows: nothing in it
             // moves or reflows during the drag, and its lists scroll inside their own cards.
-            DockOptions(preferences: preferences, parked: parked, onParking: onParking)
+            DockOptions(
+                preferences: preferences,
+                parked: parked,
+                onParking: onParking,
+                copyStatus: copyStatus,
+                copyCount: copyCount,
+                onCopyPosition: onCopyPosition
+            )
                 .padding(.top, EonaSpacing.md)
                 .frame(height: travel, alignment: .top)
                 .opacity(Double(progress))
@@ -287,7 +298,11 @@ private struct DockOptions: View {
     let preferences: PreferencesStore
     let parked: Bool
     let onParking: @MainActor () -> Void
+    let copyStatus: PositionCopier.Status
+    let copyCount: Int
+    let onCopyPosition: @MainActor () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var unfolded = false
     @State private var edges = ScrollEdges(above: false, below: false)
 
@@ -308,6 +323,7 @@ private struct DockOptions: View {
         ScrollViewReader { reader in
             VStack(alignment: .leading, spacing: EonaSpacing.sm) {
                 parkingButton
+                copyButton
                 OptionTitle(text: "Alertes")
                 ScrollView {
                     VStack(spacing: 0) {
@@ -387,6 +403,41 @@ private struct DockOptions: View {
         .buttonStyle(.plain)
         .background(EonaColor.surface.opacity(0.45), in: .rect(cornerRadius: EonaRadius.lg))
         .accessibilityLabel("Stationnement")
+    }
+
+    /// Même ligne que Stationnement ; le retour reste dans la ligne.
+    private var copyButton: some View {
+        let copied = copyStatus == .copiedAddress || copyStatus == .copiedCoordinates
+        return Button(action: onCopyPosition) {
+            EonaListRow(title: copyTitle, icon: .asset(.copyLocation), tint: EonaColor.textSecondary) {
+                if copyStatus == .searching {
+                    ProgressView()
+                } else if copied {
+                    EonaIconView(icon: .symbol(.check), size: 13)
+                        .foregroundStyle(EonaColor.accent)
+                }
+            }
+            .padding(.horizontal, EonaSpacing.md)
+            .frame(height: Self.rowHeight)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background(EonaColor.surface.opacity(0.45), in: .rect(cornerRadius: EonaRadius.lg))
+        .animation(reduceMotion ? nil : .snappy, value: copyStatus)
+        .sensoryFeedback(.success, trigger: copyCount)
+        .accessibilityLabel("Copier ma position")
+        .accessibilityValue(copyStatus == .idle ? "" : copyTitle)
+        .accessibilityHint("Copie l’adresse proche, sinon les coordonnées GPS.")
+    }
+
+    private var copyTitle: String {
+        switch copyStatus {
+        case .idle: "Copier ma position"
+        case .searching: "Recherche d’adresse…"
+        case .copiedAddress: "Adresse copiée"
+        case .copiedCoordinates: "Coordonnées copiées"
+        case .unavailable: "Position indisponible"
+        }
     }
 
     /// Opaque in the middle, fading out at an edge only while rows hide beyond it.

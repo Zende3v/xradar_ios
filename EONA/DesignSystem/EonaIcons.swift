@@ -80,6 +80,8 @@ enum EonaAsset: String, CaseIterable, Sendable {
 
     /// "Partager mon trajet": the paper plane on the HUD.
     case share = "ic_line_share"
+    /// « Copier ma position » : repère devant une fiche décalée.
+    case copyLocation = "ic_line_copy_location"
 
     // Guidance arrows
     case maneuverStraight = "ic_line_maneuver_straight"

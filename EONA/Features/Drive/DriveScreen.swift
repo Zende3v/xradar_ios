@@ -41,6 +41,7 @@ struct DriveScreen: View {
     @State private var choiceHeight: CGFloat = 360
     @State private var stopsOpen = false
     @State private var parkingOpen = false
+    @State private var positionCopier = PositionCopier()
     /// Repère touché sur la carte : la feuille « Stationnement » s'ouvre sur sa fiche.
     @State private var parkingFocus: String?
     /// « Protection pluie » : écran verrouillé en roulant, contre les gouttes.
@@ -179,14 +180,20 @@ struct DriveScreen: View {
             services.music.setForeground(scenePhase == .active)
             services.music.refresh()
         }
-        .onDisappear { services.music.setForeground(false) }
+        .onDisappear {
+            services.music.setForeground(false)
+            positionCopier.cancel()
+        }
         .onChange(of: scenePhase) { _, phase in
             services.music.setForeground(phase == .active)
             // Back from Réglages or Music: access and the track may have changed meanwhile.
             if phase == .active { services.music.refresh() }
             // Presence: on screen, or left (the last ping outside a trip).
             if phase == .active { model.sceneChanged(active: true) }
-            if phase == .background { model.sceneChanged(active: false) }
+            if phase == .background {
+                model.sceneChanged(active: false)
+                positionCopier.cancel()
+            }
         }
     }
 
@@ -477,6 +484,9 @@ struct DriveScreen: View {
                 hasPlus: services.account.hasPlus,
                 parked: !services.parking.spots.isEmpty,
                 onParking: parkTapped,
+                copyStatus: positionCopier.status,
+                copyCount: positionCopier.copies,
+                onCopyPosition: { positionCopier.copy(from: services.location) },
                 // A position is needed to report a limit.
                 onLimitClick: state.isSearchingGps ? nil : {
                     if restricted { onBlocked(.restricted) } else { limitReportOpen = true }
