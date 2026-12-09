@@ -693,10 +693,10 @@ final class DriveModel {
     }
 
     /// Coût carburant estimé du choix : carburant préféré et consommation des réglages, prix
-    /// médian autour du départ. Nil sans prix connu.
+    /// médian autour du départ. Nil sans carburant choisi ou sans prix connu.
     var fuelEstimate: FuelEstimate? {
         let settings = preferences.settings
-        guard let euros = fuelPrices[settings.preferredFuel] else { return nil }
+        guard let fuel = settings.preferredFuel, let euros = fuelPrices[fuel] else { return nil }
         return FuelEstimate(litresPer100: settings.consumption, eurosPerLitre: euros)
     }
 

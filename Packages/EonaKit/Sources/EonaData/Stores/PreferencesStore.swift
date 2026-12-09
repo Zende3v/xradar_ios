@@ -192,8 +192,8 @@ public struct AppSettings: Sendable, Hashable {
     public var avoidHighways = false
     /// Ask the router to keep the trip off ferries (D4.2).
     public var avoidFerries = false
-    /// Fuel whose price the nearby "Carburant" search shows, picked there or in Réglages (Gazole by default).
-    public var preferredFuel: FuelType = .gazole
+    /// Carburant des prix et du coût estimé, choisi en recherche ou Réglages. Nil : « Aucun », par défaut.
+    public var preferredFuel: FuelType?
     /// Tri proximité de la recherche carburant ; les prix du carburant choisi restent affichés.
     public var fuelNearestOnly = true
     /// Ne montrer que les stations déclarant accepter les espèces.
@@ -317,7 +317,7 @@ public final class PreferencesStore {
         defaults.set(updated.avoidTolls, forKey: Self.key("avoidTolls"))
         defaults.set(updated.avoidHighways, forKey: Self.key("avoidHighways"))
         defaults.set(updated.avoidFerries, forKey: Self.key("avoidFerries"))
-        defaults.set(updated.preferredFuel.rawValue, forKey: Self.key("preferredFuel"))
+        defaults.set(updated.preferredFuel?.rawValue, forKey: Self.key("preferredFuel"))
         defaults.set(updated.fuelNearestOnly, forKey: Self.key("fuelNearestOnly"))
         defaults.set(updated.fuelNearestOnly ? "nearest" : "price", forKey: Self.key("fuelSortOrder"))
         defaults.set(updated.fuelCashOnly, forKey: Self.key("fuelCashOnly"))
@@ -376,7 +376,8 @@ public final class PreferencesStore {
         settings.avoidTolls = defaults.object(forKey: key("avoidTolls")) as? Bool ?? false
         settings.avoidHighways = defaults.object(forKey: key("avoidHighways")) as? Bool ?? false
         settings.avoidFerries = defaults.object(forKey: key("avoidFerries")) as? Bool ?? false
-        settings.preferredFuel = FuelType(rawValue: defaults.string(forKey: key("preferredFuel")) ?? "") ?? .gazole
+        // Absent ou inconnu : Aucun. Tout carburant enregistré reste, Gazole compris.
+        settings.preferredFuel = defaults.string(forKey: key("preferredFuel")).flatMap(FuelType.init(rawValue:))
         // Ancien false venait aussi du défaut Prix : nouveau choix absent ou invalide, Plus proche.
         settings.fuelNearestOnly = defaults.string(forKey: key("fuelSortOrder")) != "price"
         settings.fuelCashOnly = defaults.object(forKey: key("fuelCashOnly")) as? Bool ?? false

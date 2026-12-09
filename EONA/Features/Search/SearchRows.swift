@@ -252,12 +252,12 @@ struct CategoryRow: View {
     }
 }
 
-/// Carburant, classement et paiement indépendants. Choix persistés, prix toujours visibles.
+/// Carburant, classement et paiement indépendants. Choix persistés ; sans carburant, ni prix ni tri Prix.
 struct FuelSearchFilters: View {
-    let selected: FuelType
+    let selected: FuelType?
     let nearestOnly: Bool
     let cashOnly: Bool
-    let onSelect: (FuelType) -> Void
+    let onSelect: (FuelType?) -> Void
     let onSort: (Bool) -> Void
     let onCash: (Bool) -> Void
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 44
@@ -282,10 +282,11 @@ struct FuelSearchFilters: View {
     }
 
     private var fuelMenu: some View {
-        EonaMenuButton(title: selected.label, accessibilityTitle: "Carburant") {
+        EonaMenuButton(title: selected?.label ?? "Aucun", accessibilityTitle: "Carburant") {
             Picker("Carburant", selection: Binding(get: { selected }, set: onSelect)) {
+                Text("Aucun").tag(FuelType?.none)
                 ForEach(FuelType.allCases, id: \.self) { fuel in
-                    Text(fuel.label).tag(fuel)
+                    Text(fuel.label).tag(FuelType?.some(fuel))
                 }
             }
         }
@@ -296,6 +297,7 @@ struct FuelSearchFilters: View {
             Picker("Classement", selection: Binding(get: { nearestOnly }, set: onSort)) {
                 Text("Plus proche").tag(true)
                 Text("Prix").tag(false)
+                    .disabled(selected == nil)
             }
         }
     }

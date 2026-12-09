@@ -382,6 +382,34 @@ struct LocalStoresTests {
         #expect(PreferencesStore(defaults: defaults).alerts.overspeed == .voice)
     }
 
+    @Test func preferredFuelNoneByDefaultAndSavedFuelsKept() {
+        let defaults = freshDefaults()
+        let preferences = PreferencesStore(defaults: defaults)
+        #expect(preferences.settings.preferredFuel == nil)
+        // Autre réglage enregistré : aucun Gazole écrit ni relu.
+        preferences.updateSettings { $0.avoidTolls = true }
+        #expect(defaults.object(forKey: "xr_prefs.preferredFuel") == nil)
+        #expect(PreferencesStore(defaults: defaults).settings.preferredFuel == nil)
+        // Choix d'une build antérieure, Gazole compris : conservé, même clé.
+        defaults.set("Gazole", forKey: "xr_prefs.preferredFuel")
+        let legacy = PreferencesStore(defaults: defaults)
+        #expect(legacy.settings.preferredFuel == .gazole)
+        legacy.updateSettings { $0.rainLock = true }
+        #expect(defaults.string(forKey: "xr_prefs.preferredFuel") == "Gazole")
+        #expect(PreferencesStore(defaults: defaults).settings.preferredFuel == .gazole)
+        // Aucun après un vrai carburant : clé retirée, relance sans carburant.
+        legacy.updateSettings { $0.preferredFuel = .sp98 }
+        #expect(defaults.string(forKey: "xr_prefs.preferredFuel") == "SP98")
+        legacy.updateSettings { $0.preferredFuel = nil }
+        #expect(defaults.object(forKey: "xr_prefs.preferredFuel") == nil)
+        let relaunch = PreferencesStore(defaults: defaults)
+        #expect(relaunch.settings.preferredFuel == nil)
+        relaunch.updateSettings { $0.consumption = 7.0 }
+        #expect(PreferencesStore(defaults: defaults).settings.preferredFuel == nil)
+        defaults.set("Kérosène", forKey: "xr_prefs.preferredFuel")
+        #expect(PreferencesStore(defaults: defaults).settings.preferredFuel == nil)
+    }
+
     @Test func presenceTurnedOnOnceForEarlierInstalls() {
         let defaults = freshDefaults()
         defaults.set(false, forKey: "xr_prefs.presence")

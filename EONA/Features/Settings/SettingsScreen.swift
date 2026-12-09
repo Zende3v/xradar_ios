@@ -58,11 +58,12 @@ struct SettingsScreen: View {
                         set: { fuel in
                             preferences.updateSettings {
                                 $0.preferredFuel = fuel
-                                $0.fuelNearestOnly = false
+                                // Aucun : tri enregistré gardé pour le prochain carburant.
+                                if fuel != nil { $0.fuelNearestOnly = false }
                             }
                         }
                     ),
-                    options: FuelType.allCases.map { ($0.label, $0) }
+                    options: [("Aucun", FuelType?.none)] + FuelType.allCases.map { ($0.label, FuelType?.some($0)) }
                 )
                 consumptionSlider(preferences)
             } header: {

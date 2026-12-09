@@ -57,7 +57,8 @@ struct SearchScreen: View {
         let start = services.activeTrip.start
         let hasFix = services.location.location != nil
         let fuel = services.preferences.settings.preferredFuel
-        let nearestOnly = services.preferences.settings.fuelNearestOnly
+        // Sans carburant, pas de prix : Plus proche effectif, tri enregistré gardé.
+        let nearestOnly = fuel == nil || services.preferences.settings.fuelNearestOnly
         let cashOnly = services.preferences.settings.fuelCashOnly
 
         VStack(spacing: 0) {
@@ -111,7 +112,10 @@ struct SearchScreen: View {
                     onSelect: { picked in
                         services.preferences.updateSettings { $0.preferredFuel = picked }
                     },
-                    onSort: { nearest in services.preferences.updateSettings { $0.fuelNearestOnly = nearest } },
+                    onSort: { nearest in
+                        guard fuel != nil else { return }
+                        services.preferences.updateSettings { $0.fuelNearestOnly = nearest }
+                    },
                     onCash: { value in
                         guard value != cashOnly else { return }
                         categoryLoading = true
