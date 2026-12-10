@@ -702,15 +702,6 @@ private struct RowAction: View {
     }
 }
 
-/// Presses in under the finger.
-private struct PressScaleButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
 private extension PlaceKind {
     var icon: EonaIconImage {
         switch self {

@@ -207,6 +207,17 @@ struct EonaIconButton: View {
     }
 }
 
+/// S'enfonce sous le doigt ; immobile si mouvements réduits.
+struct PressScaleButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
 /// Capsule EONA : sélection et palette partagées ; chevron facultatif pour menus.
 struct EonaChip: View {
     let label: String

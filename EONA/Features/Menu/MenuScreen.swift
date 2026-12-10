@@ -10,13 +10,22 @@ struct MenuScreen: View {
     let onClose: () -> Void
 
     @State private var contactOpen = false
+    @State private var profileOpen = false
 
     var body: some View {
         let account = services.account.account
         NavigationStack {
             Form {
                 Section {
-                    MenuIdentity(account: account)
+                    Button {
+                        profileOpen = true
+                    } label: {
+                        MenuIdentity(account: account)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+                    .accessibilityHint("Ouvre Mon compte & Statistiques")
                 }
 
                 Section {
@@ -101,6 +110,9 @@ struct MenuScreen: View {
             .navigationDestination(isPresented: $contactOpen) {
                 BugReportScreen(services: services)
             }
+            .navigationDestination(isPresented: $profileOpen) {
+                ProfileScreen(services: services)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(action: onClose) {
@@ -162,7 +174,7 @@ private struct MenuIdentity: View {
                     .font(.xrHeadline)
                     .foregroundStyle(EonaColor.textPrimary)
                     .lineLimit(1)
-                TrustStars(score: account?.trust ?? 2.5)
+                TrustStars(score: account?.trust ?? 2.5, themed: true)
                 EonaBadge(text: AccountLabels.access(account, nowMillis: nowMillis()), glow: true)
             }
         }
@@ -200,6 +212,8 @@ struct AvatarView: View {
 /// Five stars filled to the trust score (0...5, half-star precision), then the score.
 struct TrustStars: View {
     let score: Double
+    /// Menu : dégradé du thème au lieu du jaune.
+    var themed = false
 
     var body: some View {
         let rounded = AccountLabels.trustRounded(score)
@@ -208,7 +222,7 @@ struct TrustStars: View {
                 let fill = min(max(rounded - Double(index), 0), 1)
                 Image(EonaSymbol.starFill)
                     .font(.system(size: 13))
-                    .foregroundStyle(fill >= 1 ? EonaColor.warning : fill >= 0.5 ? EonaColor.warning.opacity(0.55) : EonaColor.borderStrong)
+                    .foregroundStyle(starStyle(fill))
             }
             Text(AccountLabels.trustLabel(score))
                 .font(.xrCaption)
@@ -217,6 +231,14 @@ struct TrustStars: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Note de confiance \(AccountLabels.trustLabel(score)) sur 5")
+    }
+
+    private func starStyle(_ fill: Double) -> AnyShapeStyle {
+        guard themed else {
+            return AnyShapeStyle(fill >= 1 ? EonaColor.warning : fill >= 0.5 ? EonaColor.warning.opacity(0.55) : EonaColor.borderStrong)
+        }
+        let active = EonaColor.accentControlGradient
+        return fill >= 1 ? AnyShapeStyle(active) : fill >= 0.5 ? AnyShapeStyle(active.opacity(0.55)) : AnyShapeStyle(EonaColor.borderStrong)
     }
 }
 
